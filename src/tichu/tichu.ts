@@ -165,7 +165,8 @@ export const tichu: TableGame<TichuView, TichuHand, Secret, typeof options> = {
   act(t, seat, action) {
     const v = t.view, hand = t.hands[seat];
     if (action.type === 'tichu') {
-      if (!['pass', 'play', 'taken'].includes(t.stage) || hand.cards.length !== 14 || v.calls[seat])
+      // A hand is short of 14 cards once its player has played, except while the first eight are being looked at.
+      if (t.stage === 'roundEnd' || (t.stage !== 'grand' && hand.cards.length !== 14) || v.calls[seat])
         throw new Error('첫 카드를 내기 전에만 티츄를 부를 수 있어요.');
       v.calls[seat] = 'tichu';
       t.event('call', { seat, call: 'tichu' });
@@ -182,6 +183,7 @@ export const tichu: TableGame<TichuView, TichuHand, Secret, typeof options> = {
       if (t.answered(seat)) deal(t);
     } else if (t.stage === 'grand' && action.type === 'grand') {
       if (action.call === true) {
+        if (v.calls[seat]) throw new Error('이미 티츄를 불렀어요.');
         v.calls[seat] = 'grand';
         t.event('call', { seat, call: 'grand' });
       }

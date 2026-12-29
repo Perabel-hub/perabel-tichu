@@ -113,3 +113,18 @@ test('without a double victory every round shares out 100 points', () => {
   }
   assert.ok(rounds > 5);
 });
+
+test('tichu may be called at any moment before the first card', () => {
+  const t = table(tichu, { seed: 2 }).start().send(0, { type: 'tichu' });
+  assert.throws(() => t.send(0, { type: 'grand', call: true }));
+  assert.equal(t.view.calls[0], 'tichu');
+  for (let i = 0; i < 4; i++) t.send(i, { type: 'grand', call: i === 1 });
+  assert.equal(t.state.stage, 'pass');
+  assert.throws(() => t.send(1, { type: 'tichu' }));
+  const full = DECK.slice(0, 14), late = position([full, [DRAGON, c(3)], [c(5)], [c(6)]], 1).edit(s => { s.stage = 'dragon'; });
+  late.send(0, { type: 'tichu' });
+  assert.equal(late.view.calls[0], 'tichu');
+  assert.throws(() => late.send(2, { type: 'tichu' }));
+  late.edit(s => { s.view.calls = [null, null, null, null]; s.stage = 'roundEnd'; });
+  assert.throws(() => late.send(0, { type: 'tichu' }));
+});
